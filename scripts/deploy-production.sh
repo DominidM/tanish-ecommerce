@@ -43,7 +43,9 @@ if [[ -d .git ]]; then
 fi
 
 echo "[3/6] Levantando servicios (SOA=${USE_SOA})..."
-UP_ARGS=(-d --remove-orphans)
+# Sin --remove-orphans: WordPress quedó detenido a propósito y debe
+# conservarse (contenedor, volumen y backups) para un rollback controlado.
+UP_ARGS=(-d)
 if [[ "${USE_SOA}" -eq 1 ]]; then
   UP_ARGS+=(--build)
 fi
