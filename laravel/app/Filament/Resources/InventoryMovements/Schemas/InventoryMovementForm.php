@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\InventoryMovements\Schemas;
 
-use App\Models\ProductSnapshot;
+use App\Models\Product;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -14,14 +14,14 @@ class InventoryMovementForm
     {
         return $schema
             ->components([
-                Select::make('woo_product_id')
+                Select::make('product_id')
                     ->label('Producto')
-                    ->options(fn (): array => ProductSnapshot::query()
+                    ->options(fn (): array => Product::query()
                         ->where('manage_stock', true)
                         ->orderBy('name')
                         ->get()
-                        ->mapWithKeys(fn (ProductSnapshot $product): array => [
-                            $product->woo_id => trim($product->name.($product->sku ? " ({$product->sku})" : '')),
+                        ->mapWithKeys(fn (Product $product): array => [
+                            $product->id => trim($product->name.($product->sku ? " ({$product->sku})" : '')),
                         ])
                         ->all())
                     ->searchable()

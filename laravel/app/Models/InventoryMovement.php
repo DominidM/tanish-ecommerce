@@ -25,6 +25,7 @@ class InventoryMovement extends Model
     public const SOURCE_RECONCILIATION = 'reconciliation';
 
     protected $fillable = [
+        'product_id',
         'product_snapshot_id',
         'woo_product_id',
         'movement_type',
@@ -46,6 +47,11 @@ class InventoryMovement extends Model
             'stock_after' => 'decimal:2',
             'metadata' => 'array',
         ];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     public function productSnapshot(): BelongsTo

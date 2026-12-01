@@ -14,7 +14,7 @@ class CreateInventoryMovement extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         return app(InventoryService::class)->apply(
-            wooProductId: (int) $data['woo_product_id'],
+            productId: (int) $data['product_id'],
             type: (string) $data['movement_type'],
             quantity: (float) $data['quantity'],
             reason: (string) $data['reason'],

@@ -12,11 +12,13 @@ class InventoryMovementInfolist
     {
         return $schema
             ->components([
-                TextEntry::make('productSnapshot.name')
-                    ->label('Product snapshot')
-                    ->placeholder('-'),
+                TextEntry::make('product.name')
+                    ->label('Producto')
+                    ->placeholder('Producto no sincronizado'),
                 TextEntry::make('woo_product_id')
-                    ->numeric(),
+                    ->label('Woo ID (histórico)')
+                    ->numeric()
+                    ->placeholder('-'),
                 TextEntry::make('movement_type'),
                 TextEntry::make('quantity_change')
                     ->numeric(),
@@ -27,7 +29,7 @@ class InventoryMovementInfolist
                 TextEntry::make('reason')
                     ->columnSpanFull(),
                 TextEntry::make('user.name')
-                    ->label('User')
+                    ->label('Usuario')
                     ->placeholder('-'),
                 TextEntry::make('source'),
                 TextEntry::make('reference')

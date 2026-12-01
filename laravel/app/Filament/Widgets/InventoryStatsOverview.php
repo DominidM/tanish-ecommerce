@@ -4,7 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\InventoryMovement;
 use App\Models\OrderSnapshot;
-use App\Models\ProductSnapshot;
+use App\Models\Product;
 use App\Models\WebhookEvent;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -15,15 +15,17 @@ class InventoryStatsOverview extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $products = ProductSnapshot::query()->count();
+        $products = Product::query()->where('is_active', true)->count();
 
-        $lowStock = ProductSnapshot::query()
+        $lowStock = Product::query()
+            ->where('is_active', true)
             ->where('manage_stock', true)
             ->where('stock_quantity', '>', 0)
             ->where('stock_quantity', '<=', 5)
             ->count();
 
-        $outOfStock = ProductSnapshot::query()
+        $outOfStock = Product::query()
+            ->where('is_active', true)
             ->where('manage_stock', true)
             ->where('stock_quantity', '<=', 0)
             ->count();
@@ -41,14 +43,14 @@ class InventoryStatsOverview extends StatsOverviewWidget
             ->count();
 
         return [
-            Stat::make('Productos sincronizados', (string) $products)
-                ->description('Catálogo leído de WooCommerce')
+            Stat::make('Productos activos', (string) $products)
+                ->description('Catálogo nativo de Laravel')
                 ->color('info'),
             Stat::make('Stock bajo', (string) $lowStock)
                 ->description("{$outOfStock} sin stock")
                 ->color($lowStock > 0 ? 'warning' : 'success'),
             Stat::make('Pedidos de hoy', (string) $ordersToday)
-                ->description('Creados en WooCommerce')
+                ->description('Histórico de WooCommerce')
                 ->color('primary'),
             Stat::make('Movimientos de hoy', (string) $movementsToday)
                 ->description('Kardex del servicio Laravel')

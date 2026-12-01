@@ -4,6 +4,7 @@ namespace App\Services\Inventory;
 
 use App\Exceptions\InventoryException;
 use App\Models\InventoryMovement;
+use App\Models\Product;
 use App\Models\ProductSnapshot;
 use App\Services\WooCommerce\WooCommerceClient;
 use Illuminate\Support\Facades\Cache;
@@ -14,12 +15,12 @@ class InventoryService
     public function __construct(private readonly WooCommerceClient $woo) {}
 
     /**
-     * Aplica un movimiento manual y sincroniza el stock en WooCommerce.
+     * Aplica un movimiento manual sobre el catálogo nativo.
      *
      * @param  array<string, mixed>  $metadata
      */
     public function apply(
-        int $wooProductId,
+        int $productId,
         string $type,
         float $quantity,
         string $reason,
@@ -30,18 +31,22 @@ class InventoryService
     ): InventoryMovement {
         $this->assertValid($type, $quantity, $reason);
 
-        return $this->withStockLock($wooProductId, function () use (
-            $wooProductId, $type, $quantity, $reason, $userId, $source, $reference, $metadata
+        return $this->withStockLock($productId, function () use (
+            $productId, $type, $quantity, $reason, $userId, $source, $reference, $metadata
         ): InventoryMovement {
-            $product = $this->woo->product($wooProductId);
+            $product = Product::query()->find($productId);
 
-            if (! ($product['manage_stock'] ?? false)) {
+            if (! $product instanceof Product) {
+                throw InventoryException::invalidQuantity('El producto seleccionado no existe.');
+            }
+
+            if (! $product->manage_stock) {
                 throw InventoryException::invalidQuantity(
-                    'El producto no tiene activada la gestión de stock en WooCommerce.'
+                    'El producto no tiene activada la gestión de stock.'
                 );
             }
 
-            $stockBefore = (float) ($product['stock_quantity'] ?? 0);
+            $stockBefore = (float) ($product->stock_quantity ?? 0);
 
             $stockAfter = match ($type) {
                 InventoryMovement::TYPE_ENTRY => $stockBefore + $quantity,
@@ -53,38 +58,50 @@ class InventoryService
                 throw InventoryException::insufficientStock($stockBefore, $quantity);
             }
 
-            // WooCommerce sigue siendo la fuente de verdad del stock.
-            $this->woo->updateStock($wooProductId, $stockAfter, true);
-
             return DB::transaction(function () use (
-                $product, $wooProductId, $type, $stockBefore, $stockAfter, $reason, $userId, $source, $reference, $metadata
+                $product, $type, $stockBefore, $stockAfter, $reason, $userId, $source, $reference, $metadata
             ): InventoryMovement {
-                $snapshot = $this->persistProduct($product, $stockAfter);
+                $product->forceFill([
+                    'stock_quantity' => $stockAfter,
+                    'stock_status' => $stockAfter > 0 ? 'instock' : 'outofstock',
+                ])->save();
 
-                return InventoryMovement::firstOrCreate(
-                    [
-                        'source' => $source,
-                        'reference' => $reference,
-                        'woo_product_id' => $wooProductId,
-                        'movement_type' => $type,
-                    ],
-                    [
-                        'product_snapshot_id' => $snapshot->id,
-                        'quantity_change' => $stockAfter - $stockBefore,
-                        'stock_before' => $stockBefore,
-                        'stock_after' => $stockAfter,
-                        'reason' => $reason,
-                        'user_id' => $userId,
-                        'metadata' => $metadata,
-                    ]
-                );
+                $attributes = [
+                    'source' => $source,
+                    'reference' => $reference,
+                    'product_id' => $product->id,
+                    'movement_type' => $type,
+                ];
+
+                $values = [
+                    'product_snapshot_id' => $product->woo_id
+                        ? ProductSnapshot::query()->where('woo_id', $product->woo_id)->value('id')
+                        : null,
+                    'woo_product_id' => $product->woo_id,
+                    'quantity_change' => $stockAfter - $stockBefore,
+                    'stock_before' => $stockBefore,
+                    'stock_after' => $stockAfter,
+                    'reason' => $reason,
+                    'user_id' => $userId,
+                    'metadata' => $metadata,
+                ];
+
+                // Los movimientos manuales no llevan referencia: cada uno
+                // debe quedar registrado aunque repita producto y tipo.
+                if ($reference === null) {
+                    return InventoryMovement::create($attributes + $values);
+                }
+
+                return InventoryMovement::firstOrCreate($attributes, $values);
             });
         });
     }
 
     /**
-     * Registra una salida observada por una venta. WooCommerce ya descontó el
-     * stock; aquí solo se documenta el movimiento para el kardex.
+     * Registra una salida observada por una venta histórica de WooCommerce.
+     *
+     * Este método queda solo para el respaldo de pedidos anteriores; el flujo
+     * nuevo de ventas debe usar el catálogo nativo.
      */
     public function recordSale(int $wooOrderId, int $wooProductId, float $quantity, ?int $wooItemId = null): InventoryMovement
     {
@@ -125,6 +142,7 @@ class InventoryService
                         'movement_type' => InventoryMovement::TYPE_EXIT,
                     ],
                     [
+                        'product_id' => $this->nativeProductId($wooProductId),
                         'product_snapshot_id' => $snapshot->id,
                         'quantity_change' => -1 * $quantity,
                         'stock_before' => $stockBefore,
@@ -142,8 +160,7 @@ class InventoryService
     }
 
     /**
-     * Registra la reposición observada al cancelar un pedido. No modifica el
-     * stock: WooCommerce ya lo restauró (o no) según su propia configuración.
+     * Registra la reposición observada al cancelar un pedido histórico.
      */
     public function recordRestoration(int $wooOrderId, int $wooProductId, float $quantity, ?int $wooItemId = null): ?InventoryMovement
     {
@@ -184,6 +201,7 @@ class InventoryService
                         'movement_type' => InventoryMovement::TYPE_ENTRY,
                     ],
                     [
+                        'product_id' => $this->nativeProductId($wooProductId),
                         'product_snapshot_id' => $snapshot->id,
                         'quantity_change' => $quantity,
                         'stock_before' => $stockBefore,
@@ -226,9 +244,14 @@ class InventoryService
     /**
      * Serializa las operaciones de stock por producto.
      */
-    private function withStockLock(int $wooProductId, callable $callback): mixed
+    private function withStockLock(int $productId, callable $callback): mixed
     {
-        return Cache::lock("tanish:stock:{$wooProductId}", 15)->block(10, $callback);
+        return Cache::lock("tanish:stock:{$productId}", 15)->block(10, $callback);
+    }
+
+    private function nativeProductId(int $wooProductId): ?int
+    {
+        return Product::query()->where('woo_id', $wooProductId)->value('id');
     }
 
     private function persistProduct(array $product, float $stockAfter): ProductSnapshot

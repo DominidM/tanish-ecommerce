@@ -20,7 +20,7 @@ class InventoryMovementsTable
                     ->label('Fecha')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
-                TextColumn::make('productSnapshot.name')
+                TextColumn::make('product.name')
                     ->label('Producto')
                     ->searchable()
                     ->placeholder('Producto no sincronizado'),
@@ -71,7 +71,7 @@ class InventoryMovementsTable
                     ->label('Referencia')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('woo_product_id')
-                    ->label('Woo ID')
+                    ->label('Woo ID (histórico)')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
