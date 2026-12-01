@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProductSnapshot;
+use App\Models\Product;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,12 +10,12 @@ use Illuminate\Support\Collection;
 
 class QuoteController extends Controller
 {
-    public function add(Request $request, ProductSnapshot $product): RedirectResponse
+    public function add(Request $request, Product $product): RedirectResponse
     {
         $quantity = max(1, (int) $request->input('quantity', 1));
         $quote = $this->quote();
 
-        $key = (string) $product->woo_id;
+        $key = (string) $product->id;
         $quote[$key] = ($quote[$key] ?? 0) + $quantity;
 
         session(['quote' => $quote]);
@@ -23,10 +23,10 @@ class QuoteController extends Controller
         return back()->with('status', 'Producto agregado a la cotización.');
     }
 
-    public function remove(ProductSnapshot $product): RedirectResponse
+    public function remove(Product $product): RedirectResponse
     {
         $quote = $this->quote();
-        unset($quote[(string) $product->woo_id]);
+        unset($quote[(string) $product->id]);
 
         session(['quote' => $quote]);
 
@@ -91,22 +91,22 @@ class QuoteController extends Controller
     }
 
     /**
-     * @return array{0: Collection<int, array{product: ProductSnapshot, quantity: int, subtotal: float}>, 1: float}
+     * @return array{0: Collection<int, array{product: Product, quantity: int, subtotal: float}>, 1: float}
      */
     private function items(): array
     {
         $quote = $this->quote();
 
-        $products = ProductSnapshot::query()
-            ->whereIn('woo_id', array_keys($quote))
+        $products = Product::query()
+            ->whereIn('id', array_keys($quote))
             ->get()
-            ->keyBy('woo_id');
+            ->keyBy('id');
 
         $items = collect($quote)
-            ->map(function (int $quantity, int|string $wooId) use ($products): ?array {
-                $product = $products->get((int) $wooId);
+            ->map(function (int $quantity, int|string $productId) use ($products): ?array {
+                $product = $products->get((int) $productId);
 
-                if (! $product instanceof ProductSnapshot) {
+                if (! $product instanceof Product) {
                     return null;
                 }
 

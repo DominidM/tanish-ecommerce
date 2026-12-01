@@ -6,7 +6,7 @@
 @endphp
 
 <article class="product-card">
-    <a class="product-media" href="{{ route('storefront.product', $product->slug ?: $product->woo_id) }}">
+    <a class="product-media" href="{{ route('storefront.product', $product->slug ?: $product->id) }}">
         @if ($image)
             <img src="{{ $image }}" alt="{{ $product->name }}" loading="lazy">
         @else
@@ -22,7 +22,7 @@
 
     <div class="product-body">
         <h3>
-            <a href="{{ route('storefront.product', $product->slug ?: $product->woo_id) }}">{{ $product->name }}</a>
+            <a href="{{ route('storefront.product', $product->slug ?: $product->id) }}">{{ $product->name }}</a>
         </h3>
 
         <p class="price">
@@ -36,7 +36,7 @@
                 <button class="btn btn-sm" type="submit" @disabled($soldOut)>Agregar</button>
             </form>
 
-            <a class="btn btn-ghost btn-sm" href="{{ route('storefront.product', $product->slug ?: $product->woo_id) }}">Ver</a>
+            <a class="btn btn-ghost btn-sm" href="{{ route('storefront.product', $product->slug ?: $product->id) }}">Ver</a>
         </div>
     </div>
 </article>

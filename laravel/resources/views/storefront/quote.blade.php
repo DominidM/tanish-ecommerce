@@ -29,7 +29,7 @@
 
                             <div class="quote-info">
                                 <h3>
-                                    <a href="{{ route('storefront.product', $item['product']->slug ?: $item['product']->woo_id) }}">
+                                    <a href="{{ route('storefront.product', $item['product']->slug ?: $item['product']->id) }}">
                                         {{ $item['product']->name }}
                                     </a>
                                 </h3>
@@ -60,7 +60,7 @@
                     </div>
 
                     <p class="muted">
-                        El pago se coordina por WhatsApp o en la tienda oficial. Te confirmamos stock y entrega.
+                        El pago se coordina por WhatsApp. Te confirmamos stock y entrega.
                     </p>
 
                     <a class="btn btn-block" href="{{ route('quote.whatsapp') }}">Enviar por WhatsApp</a>

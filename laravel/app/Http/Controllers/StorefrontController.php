@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProductSnapshot;
+use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class StorefrontController extends Controller
 {
     public function home(): View
     {
-        $products = ProductSnapshot::query()
-            ->where('status', 'publish')
-            ->orderByDesc('woo_updated_at')
+        $products = Product::query()
+            ->active()
+            ->orderByDesc('is_featured')
+            ->orderByDesc('updated_at')
             ->limit(8)
             ->get();
 
@@ -24,7 +27,7 @@ class StorefrontController extends Controller
 
     public function catalog(Request $request): View
     {
-        $query = ProductSnapshot::query()->where('status', 'publish');
+        $query = Product::query()->active();
 
         $search = trim((string) $request->query('q', ''));
 
@@ -38,7 +41,7 @@ class StorefrontController extends Controller
         $category = (int) $request->query('categoria', 0);
 
         if ($category > 0) {
-            $query->whereJsonContains('category_ids', $category);
+            $query->where('category_id', $category);
         }
 
         $products = $query
@@ -56,16 +59,17 @@ class StorefrontController extends Controller
 
     public function product(string $identifier): View
     {
-        $product = ProductSnapshot::query()
-            ->where('status', 'publish')
+        $product = Product::query()
+            ->active()
             ->where(function ($builder) use ($identifier): void {
                 $builder->where('slug', $identifier)
-                    ->orWhere('woo_id', $identifier);
+                    ->orWhere('id', $identifier);
             })
             ->firstOrFail();
 
-        $related = ProductSnapshot::query()
-            ->where('status', 'publish')
+        $related = Product::query()
+            ->active()
+            ->where('category_id', $product->category_id)
             ->whereKeyNot($product->getKey())
             ->inRandomOrder()
             ->limit(4)
@@ -78,31 +82,16 @@ class StorefrontController extends Controller
     }
 
     /**
-     * @return array<int, array{id: int, name: string, count: int}>
+     * @return Collection<int, Category>
      */
-    private function categories(): array
+    private function categories(): Collection
     {
-        $counts = [];
-
-        ProductSnapshot::query()
-            ->where('status', 'publish')
-            ->get(['payload'])
-            ->each(function (ProductSnapshot $product) use (&$counts): void {
-                foreach (($product->payload['categories'] ?? []) as $category) {
-                    $id = (int) ($category['id'] ?? 0);
-                    $name = (string) ($category['name'] ?? '');
-
-                    if ($id <= 0 || $name === '') {
-                        continue;
-                    }
-
-                    $counts[$id] ??= ['id' => $id, 'name' => $name, 'count' => 0];
-                    $counts[$id]['count']++;
-                }
-            });
-
-        usort($counts, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
-
-        return array_slice($counts, 0, 12);
+        return Category::query()
+            ->active()
+            ->withCount('products')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->limit(12)
+            ->get();
     }
 }

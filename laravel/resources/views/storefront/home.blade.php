@@ -40,9 +40,9 @@
             </div>
             <div class="chips">
                 @foreach ($categories as $category)
-                    <a class="chip" href="{{ route('storefront.catalog', ['categoria' => $category['id']]) }}">
-                        {{ $category['name'] }}
-                        <span>{{ $category['count'] }}</span>
+                    <a class="chip" href="{{ route('storefront.catalog', ['categoria' => $category->id]) }}">
+                        {{ $category->name }}
+                        <span>{{ $category->products_count }}</span>
                     </a>
                 @endforeach
             </div>

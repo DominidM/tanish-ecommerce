@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\ProductSnapshot;
+use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,7 +12,7 @@ class StorefrontTest extends TestCase
 
     public function test_the_home_page_lists_published_products(): void
     {
-        $product = $this->product(['name' => 'Cuaderno A4']);
+        $this->product(['name' => 'Cuaderno A4']);
 
         $this->get('/')
             ->assertOk()
@@ -23,7 +23,7 @@ class StorefrontTest extends TestCase
     public function test_the_catalog_can_be_searched(): void
     {
         $this->product(['name' => 'Lapicero gel', 'sku' => 'LAP-1']);
-        $this->product(['name' => 'Mochila escolar', 'sku' => 'MOC-1', 'woo_id' => 12, 'slug' => 'mochila']);
+        $this->product(['name' => 'Mochila escolar', 'sku' => 'MOC-1', 'slug' => 'mochila']);
 
         $this->get('/tienda?q=Lapicero')
             ->assertOk()
@@ -33,7 +33,7 @@ class StorefrontTest extends TestCase
 
     public function test_a_product_detail_page_is_rendered(): void
     {
-        $product = $this->product(['name' => 'Grapadora metálica', 'slug' => 'grapadora']);
+        $this->product(['name' => 'Grapadora metálica', 'slug' => 'grapadora']);
 
         $this->get('/producto/grapadora')
             ->assertOk()
@@ -44,10 +44,11 @@ class StorefrontTest extends TestCase
 
     public function test_products_can_be_added_and_removed_from_the_quote(): void
     {
-        $product = $this->product(['woo_id' => 25, 'slug' => 'cuaderno', 'price' => 10]);
+        $product = $this->product(['slug' => 'cuaderno', 'price' => 10]);
 
         $this->post(route('quote.add', $product), ['quantity' => 2])
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('quote');
 
         $this->get('/cotizacion')
             ->assertOk()
@@ -61,7 +62,7 @@ class StorefrontTest extends TestCase
 
     public function test_the_quote_can_be_sent_to_whatsapp(): void
     {
-        $product = $this->product(['woo_id' => 25, 'slug' => 'cuaderno', 'price' => 10]);
+        $product = $this->product(['slug' => 'cuaderno', 'price' => 10]);
 
         $this->post(route('quote.add', $product), ['quantity' => 1]);
 
@@ -78,25 +79,18 @@ class StorefrontTest extends TestCase
     /**
      * @param  array<string, mixed>  $overrides
      */
-    private function product(array $overrides = []): ProductSnapshot
+    private function product(array $overrides = []): Product
     {
-        return ProductSnapshot::create(array_merge([
-            'woo_id' => 11,
+        return Product::create(array_merge([
             'sku' => 'SKU-1',
             'name' => 'Cuaderno de prueba',
             'slug' => 'cuaderno-de-prueba',
-            'type' => 'simple',
-            'status' => 'publish',
             'price' => 10,
-            'regular_price' => 10,
             'manage_stock' => true,
             'stock_quantity' => 20,
             'stock_status' => 'instock',
-            'category_ids' => [1],
-            'payload' => [
-                'description' => 'Descripción de prueba',
-                'categories' => [['id' => 1, 'name' => 'Cuadernos']],
-            ],
+            'is_active' => true,
+            'description' => 'Descripción de prueba',
         ], $overrides));
     }
 }

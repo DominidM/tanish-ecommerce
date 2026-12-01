@@ -26,6 +26,7 @@ services:
     image: wordpress:php8.3-apache
     container_name: tanish-prod-wordpress
     restart: unless-stopped
+    profiles: ["legacy-wordpress"]
     depends_on:
       mysql:
         condition: service_healthy
@@ -72,9 +73,6 @@ services:
     image: caddy:2-alpine
     container_name: tanish-prod-caddy
     restart: unless-stopped
-    depends_on:
-      wordpress:
-        condition: service_healthy
     environment:
       CADDY_DOMAIN: ${CADDY_DOMAIN:-tanish.example.com}
       CADDY_EMAIL: ${CADDY_EMAIL:-admin@example.com}

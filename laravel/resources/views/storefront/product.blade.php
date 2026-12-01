@@ -5,7 +5,7 @@
     $price = (float) $product->price;
     $stock = (float) ($product->stock_quantity ?? 0);
     $soldOut = $product->manage_stock && $stock <= 0;
-    $description = trim(strip_tags($product->payload['description'] ?? ''));
+    $description = trim(strip_tags($product->description ?? ''));
 @endphp
 
 @section('title', $product->name.' — TANISH')
@@ -67,8 +67,8 @@
                     Consultar por WhatsApp
                 </a>
 
-                <a class="link-muted" href="{{ config('tanish.store_url') }}/?p={{ $product->woo_id }}" target="_blank" rel="noopener">
-                    Ver ficha en la tienda oficial
+                <a class="link-muted" href="https://wa.me/{{ config('tanish.whatsapp_number') }}?text={{ rawurlencode('Hola TANISH, quiero más información de '.$product->name) }}" target="_blank" rel="noopener">
+                    Consultar disponibilidad
                 </a>
             </div>
         </div>

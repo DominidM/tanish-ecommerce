@@ -14,7 +14,7 @@
                 <select name="categoria">
                     <option value="0">Todas las categorías</option>
                     @foreach ($categories as $item)
-                        <option value="{{ $item['id'] }}" @selected($category === $item['id'])>{{ $item['name'] }}</option>
+                        <option value="{{ $item->id }}" @selected($category === $item->id)>{{ $item->name }}</option>
                     @endforeach
                 </select>
                 <button class="btn" type="submit">Filtrar</button>
