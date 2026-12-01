@@ -3,30 +3,8 @@
 // Un solo dominio público:
 //   https://tanish-proxy.solvegrades.workers.dev
 //
-//   /admin, /livewire*, /css*, /js*, /fonts*, /storage*, /api*, /up
-//       -> Laravel (panel + API + assets)
-//   todo lo demás (/ , /wp-admin, /wp-json, /shop, ...)
-//       -> WordPress (tienda y WooCommerce)
-//
-// El Worker de WordPress se mantiene igual; solo se agrega el enrutamiento
-// por ruta hacia el origen de Laravel.
-
-const LARAVEL_PREFIXES = ["/admin", "/api", "/livewire", "/css", "/js", "/fonts", "/storage"];
-
-function isLaravelPath(pathname) {
-  if (pathname === "/up") {
-    return true;
-  }
-
-  return LARAVEL_PREFIXES.some((prefix) => {
-    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
-      return true;
-    }
-
-    // Livewire usa un prefijo con hash: /livewire-46e63dee/update
-    return prefix === "/livewire" && pathname.startsWith("/livewire-");
-  });
-}
+// Todo el tráfico público (tienda, panel, API y assets) se sirve desde
+// Laravel. WordPress quedó retirado y solo se conserva como respaldo.
 
 function parseOrigin(raw) {
   if (!raw) {
@@ -79,19 +57,13 @@ function rewriteLocation(location, origin, incoming) {
 export default {
   async fetch(request, env) {
     const incoming = new URL(request.url);
-    const useLaravel = isLaravelPath(incoming.pathname);
-    const origin = parseOrigin(useLaravel ? env.LARAVEL_ORIGIN : env.ORIGIN);
+    const origin = parseOrigin(env.LARAVEL_ORIGIN ?? env.ORIGIN);
 
     if (!origin) {
-      return new Response(
-        useLaravel
-          ? "LARAVEL_ORIGIN no está configurado."
-          : "ORIGIN no está configurado.",
-        {
-          status: 503,
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        }
-      );
+      return new Response("LARAVEL_ORIGIN no está configurado.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
     }
 
     const target = new URL(request.url);
@@ -116,21 +88,19 @@ export default {
       const responseHeaders = new Headers(response.headers);
       responseHeaders.delete("alt-svc");
 
-      // Los redirects internos (WordPress y Laravel) deben quedar en el
-      // dominio público HTTPS. Los externos (pasarelas) no se tocan.
+      // Los redirects internos deben quedar en el dominio público HTTPS.
+      // Los externos (WhatsApp, pasarelas) no se tocan.
       const location = responseHeaders.get("location");
       if (location) {
         responseHeaders.set("location", rewriteLocation(location, origin, incoming));
       }
 
-      // Solo para Laravel: las cookies deben quedar en el dominio público.
-      if (useLaravel) {
-        const cookies = response.headers.getSetCookie?.() ?? [];
-        if (cookies.length > 0) {
-          responseHeaders.delete("set-cookie");
-          for (const cookie of cookies) {
-            responseHeaders.append("set-cookie", rewriteSetCookie(cookie, incoming.hostname));
-          }
+      // Las cookies de Laravel deben quedar en el dominio público.
+      const cookies = response.headers.getSetCookie?.() ?? [];
+      if (cookies.length > 0) {
+        responseHeaders.delete("set-cookie");
+        for (const cookie of cookies) {
+          responseHeaders.append("set-cookie", rewriteSetCookie(cookie, incoming.hostname));
         }
       }
 

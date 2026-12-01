@@ -5,14 +5,14 @@
 
 {$CADDY_DOMAIN} {
   encode gzip
-  reverse_proxy wordpress:80
+  reverse_proxy laravel:80
 }
 
 # Ruta del Worker (Cloudflare no permite fetch() a IPs directas, se usa
 # nip.io como hostname que resuelve a la IP del VPS).
 http://185.176.254.183.nip.io {
   encode gzip
-  reverse_proxy wordpress:80 {
+  reverse_proxy laravel:80 {
     header_up Host tanish-proxy.solvegrades.workers.dev
   }
 }
@@ -20,3 +20,53 @@ http://185.176.254.183.nip.io {
 :80 {
   respond 404
 }
+
+# ComuniDev Backend (proxy inverso desde Cloudflare Worker comunidev-proxy)
+http://comunidev.185.176.254.183.nip.io {
+	encode gzip
+
+	@ws {
+		path /api/v1/graphql
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	handle @ws {
+		rewrite * /graphql-ws
+		reverse_proxy comunidev-gateway:8090
+	}
+	handle {
+		reverse_proxy comunidev-gateway:8090 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+}
+
+# STAGING microservicios ComuniDev (API Gateway)
+
+# Bloque Caddy para STAGING de microservicios.
+#
+# - REST y GraphQL (POST) -> gateway:8090 (ruteo por dominio).
+# - Suscripciones GraphQL (WebSocket) -> se reescriben a /graphql-ws del gateway,
+#   que multiplexa una conexion por microservicio.
+#
+# Se agrega al Caddyfile de tanish y se reinicia: docker restart tanish-prod-caddy
+http://comunidev-ms.185.176.254.183.nip.io {
+	encode gzip
+
+	@ws {
+		path /api/v1/graphql
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	handle @ws {
+		rewrite * /graphql-ws
+		reverse_proxy comunidev-gateway:8090
+	}
+	handle {
+		reverse_proxy comunidev-gateway:8090 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+}
+
+import /etc/caddy/sites/*.caddy

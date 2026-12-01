@@ -1,5 +1,4 @@
-# Worker de entrada para TANISH: tienda (WordPress) + panel (Laravel)
-# bajo un solo dominio público.
+# Worker de entrada para TANISH: todo el tráfico público va a Laravel.
 #
 # Despliegue: npx wrangler deploy  (dentro de esta carpeta)
 name = "tanish-proxy"
@@ -8,9 +7,6 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [vars]
-# WordPress (tienda y WooCommerce)
-ORIGIN = "http://185.176.254.183.nip.io"
-ORIGIN_HOST = "185.176.254.183"
-
-# Laravel (panel, API y assets). El host admin.* lo resuelve Caddy en el VPS.
+# Laravel (tienda, panel, API y assets). El host admin.* lo resuelve Caddy
+# en el VPS y se usa porque Cloudflare no permite fetch() a IPs directas.
 LARAVEL_ORIGIN = "http://admin.185.176.254.183.nip.io"
