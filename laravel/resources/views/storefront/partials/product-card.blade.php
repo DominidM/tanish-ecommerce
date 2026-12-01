@@ -1,42 +1,30 @@
 @php
-    $image = $product->image_url;
-    $price = (float) $product->price;
-    $stock = (float) ($product->stock_quantity ?? 0);
-    $soldOut = $product->manage_stock && $stock <= 0;
+    $delay = $delay ?? 0;
+    $image = $product->imageUrl();
 @endphp
 
-<article class="product-card">
-    <a class="product-media" href="{{ route('storefront.product', $product->slug ?: $product->id) }}">
+<article class="product-card" data-reveal="up" style="--reveal-delay: {{ $delay }}ms">
+    <a class="product-image" href="{{ route('storefront.product', $product->slug ?: $product->id) }}">
         @if ($image)
             <img src="{{ $image }}" alt="{{ $product->name }}" loading="lazy">
         @else
-            <span class="product-placeholder">{{ mb_substr($product->name, 0, 1) }}</span>
+            <div class="product-image-placeholder">{{ mb_substr($product->name, 0, 1) }}</div>
         @endif
 
-        @if ($soldOut)
-            <span class="badge badge-out">Agotado</span>
-        @elseif ($product->isLowStock())
-            <span class="badge badge-low">Últimas unidades</span>
-        @endif
+        @include('storefront.partials.stock-badge', ['product' => $product])
     </a>
 
     <div class="product-body">
-        <h3>
+        <h3 class="product-name">
             <a href="{{ route('storefront.product', $product->slug ?: $product->id) }}">{{ $product->name }}</a>
         </h3>
-
-        <p class="price">
-            {{ config('tanish.currency', 'PEN') }} {{ number_format($price, 2) }}
-        </p>
-
-        <div class="product-actions">
-            <form method="POST" action="{{ route('quote.add', $product) }}">
-                @csrf
-                <input type="hidden" name="quantity" value="1">
-                <button class="btn btn-sm" type="submit" @disabled($soldOut)>Agregar</button>
-            </form>
-
-            <a class="btn btn-ghost btn-sm" href="{{ route('storefront.product', $product->slug ?: $product->id) }}">Ver</a>
+        <div class="product-price">
+            @include('storefront.partials.price', ['product' => $product])
+        </div>
+        <div class="product-action">
+            <a href="{{ route('storefront.product', $product->slug ?: $product->id) }}" class="btn-link">
+                Ver producto &rarr;
+            </a>
         </div>
     </div>
 </article>

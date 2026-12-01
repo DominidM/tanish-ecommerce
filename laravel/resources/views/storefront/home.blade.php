@@ -1,88 +1,107 @@
 @extends('layouts.storefront')
 
 @section('title', 'TANISH — Útiles escolares y de oficina')
-@section('meta_description', 'Catálogo TANISH de útiles escolares y de oficina. Cotiza por WhatsApp y recibe atención personalizada.')
+@section('meta_description', 'Productos de calidad a precios accesibles. Consulta nuestro catálogo, precios y disponibilidad. Atención directa por WhatsApp.')
+
+@php($heroImage = 'https://res.cloudinary.com/dp1vgjhsq/image/upload/w_1600,q_auto,f_auto/v1790031238/banner-hero_qyfjoh.png')
+
+@push('head')
+    <link rel="preload" as="image" href="{{ $heroImage }}" fetchpriority="high">
+@endpush
 
 @section('content')
-    <section class="hero">
-        <div class="container hero-inner">
-            <div class="hero-copy">
-                <span class="eyebrow">Tienda oficial</span>
-                <h1>Todo para tu oficina y tu salón de clases</h1>
-                <p>Explora el catálogo, arma tu cotización y recíbela por WhatsApp. Atención directa, sin vueltas.</p>
-                <div class="hero-actions">
-                    <a class="btn" href="{{ route('storefront.catalog') }}">Ver catálogo</a>
-                    <a class="btn btn-ghost" href="https://wa.me/{{ config('tanish.whatsapp_number') }}" target="_blank" rel="noopener">Escribir por WhatsApp</a>
-                </div>
-            </div>
-            <div class="hero-panel" aria-hidden="true">
-                <div class="hero-stat">
-                    <strong>{{ $products->count() }}</strong>
-                    <span>productos destacados</span>
-                </div>
-                <div class="hero-stat">
-                    <strong>{{ count($categories) }}</strong>
-                    <span>categorías</span>
-                </div>
-                <div class="hero-stat">
-                    <strong>24 h</strong>
-                    <span>respuesta promedio</span>
-                </div>
-            </div>
-        </div>
-    </section>
+    <main>
 
-    @if (count($categories) > 0)
-        <section class="container section">
-            <div class="section-head">
-                <h2>Categorías</h2>
-                <a href="{{ route('storefront.catalog') }}">Ver todo</a>
-            </div>
-            <div class="chips">
-                @foreach ($categories as $category)
-                    <a class="chip" href="{{ route('storefront.catalog', ['categoria' => $category->id]) }}">
-                        {{ $category->name }}
-                        <span>{{ $category->products_count }}</span>
-                    </a>
-                @endforeach
+        {{-- HERO --}}
+        <section class="tanish-hero" aria-label="Banner principal">
+            <div class="tanish-hero-bg" style="background-image: url('{{ $heroImage }}');"></div>
+            <div class="tanish-hero-overlay"></div>
+            <div class="tanish-container">
+                <div class="tanish-hero-inner">
+                    <h1 class="tanish-hero-title">TANISH</h1>
+                    <p class="tanish-hero-desc">Productos de calidad a precios accesibles. Consulta nuestro catálogo, precios y disponibilidad. Atención directa por WhatsApp para coordinar tu pedido con transparencia y rapidez.</p>
+                    <div class="tanish-hero-actions">
+                        <a href="{{ route('storefront.catalog') }}" class="btn btn-outline-white">Ver catálogo</a>
+                        <a href="{{ route('nosotros') }}" class="btn btn-outline-white">Ver nuestra historia</a>
+                    </div>
+                </div>
             </div>
         </section>
-    @endif
 
-    <section class="container section">
-        <div class="section-head">
-            <h2>Productos destacados</h2>
-            <a href="{{ route('storefront.catalog') }}">Ver catálogo completo</a>
-        </div>
+        {{-- CATEGORÍAS --}}
+        <section class="home-section home-section--categories">
+            <div class="tanish-container">
+                <div class="section-header" data-reveal="up">
+                    <div>
+                        <div class="section-eyebrow">Catálogo</div>
+                        <h2 class="section-title">Compra por categoría</h2>
+                        <p class="section-description">Encuentra rápidamente lo que necesitas.</p>
+                    </div>
+                </div>
+                <div class="category-grid">
+                    @foreach ($categories->take(4) as $category)
+                        @include('storefront.partials.category-card', [
+                            'category' => $category,
+                            'delay' => $loop->index * 80,
+                            'eager' => $loop->index < 2,
+                        ])
+                    @endforeach
+                </div>
+            </div>
+        </section>
 
-        @if ($products->isEmpty())
-            <div class="empty">
-                <h3>Aún no hay productos sincronizados</h3>
-                <p>Ejecuta <code>php artisan woo:sync-products</code> o carga el catálogo de demostración.</p>
+        {{-- PRODUCTOS --}}
+        <section class="home-section home-section--products">
+            <div class="tanish-container">
+                <div class="section-header" data-reveal="up">
+                    <div>
+                        <div class="section-eyebrow">Productos</div>
+                        <h2 class="section-title">Productos disponibles</h2>
+                        <p class="section-description">Stock actualizado directamente desde nuestro catálogo.</p>
+                    </div>
+                    <a href="{{ route('storefront.catalog') }}" class="btn btn-secondary">
+                        Ver catálogo
+                    </a>
+                </div>
+                <div class="tanish-products">
+                    @forelse ($products as $product)
+                        @include('storefront.partials.product-card', [
+                            'product' => $product,
+                            'delay' => $loop->index * 70,
+                        ])
+                    @empty
+                        <p class="woocommerce-info">No hay productos disponibles por el momento.</p>
+                    @endforelse
+                </div>
             </div>
-        @else
-            <div class="product-grid">
-                @foreach ($products as $product)
-                    @include('storefront.partials.product-card', ['product' => $product])
-                @endforeach
-            </div>
-        @endif
-    </section>
+        </section>
 
-    <section class="container section">
-        <div class="benefits">
-            <div class="benefit">
-                <h3>Catálogo actualizado</h3>
-                <p>Precios y stock sincronizados desde la tienda oficial.</p>
+        {{-- PROMO BANNER --}}
+        <section class="tanish-promo-banner" aria-label="Banner promocional">
+            <img src="https://res.cloudinary.com/dp1vgjhsq/image/upload/w_1200,q_auto,f_auto/v1790031601/banner-promo-02_pxrful.png"
+                alt="TANISH" class="tanish-promo-banner-img" loading="lazy" decoding="async" width="1200" height="auto">
+        </section>
+
+        {{-- BENEFICIOS --}}
+        @include('storefront.partials.benefits')
+
+        {{-- CTA WHATSAPP --}}
+        <section class="home-section home-section--cta">
+            <div class="tanish-container">
+                <div class="whatsapp-cta" data-reveal="up">
+                    <div>
+                        <h2>¿Necesitas ayuda con tu pedido?</h2>
+                        <p>Consulta disponibilidad directamente con nosotros.</p>
+                    </div>
+                    <div class="whatsapp-cta-actions">
+                        <a href="{{ route('storefront.catalog') }}" class="btn btn-outline-white">Ver nuestro catálogo</a>
+                        <a href="https://wa.me/{{ config('tanish.whatsapp_number') }}" target="_blank" rel="noopener noreferrer" class="btn btn-dark">
+                            Hablar por WhatsApp
+                        </a>
+                    </div>
+                </div>
             </div>
-            <div class="benefit">
-                <h3>Cotiza en segundos</h3>
-                <p>Agrega productos y envía tu lista directamente por WhatsApp.</p>
-            </div>
-            <div class="benefit">
-                <h3>Atención personalizada</h3>
-                <p>Te ayudamos a elegir y coordinamos la entrega.</p>
-            </div>
-        </div>
-    </section>
+        </section>
+
+    </main>
 @endsection

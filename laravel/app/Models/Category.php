@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Category extends Model
 {
@@ -47,5 +48,16 @@ class Category extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    public function imageUrl(): ?string
+    {
+        if (blank($this->image_url)) {
+            return null;
+        }
+
+        return Str::startsWith($this->image_url, ['http://', 'https://'])
+            ? $this->image_url
+            : asset($this->image_url);
     }
 }

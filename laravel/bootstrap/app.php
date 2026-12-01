@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RedirectAdminOrigin;
+use App\Http\Middleware\RedirectTrailingSlashes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Las rutas del panel de Filament usan su propio stack, por eso se
         // aplica a nivel global y no solo al grupo "web".
         $middleware->append(RedirectAdminOrigin::class);
+        $middleware->append(RedirectTrailingSlashes::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -13,8 +13,18 @@ return [
 
     'currency' => env('TANISH_CURRENCY', 'PEN'),
 
+    'currency_symbol' => env('TANISH_CURRENCY_SYMBOL', 'S/'),
+
+    'contact_email' => env('TANISH_CONTACT_EMAIL', 'contacto@tanish.com'),
+
+    'admin_email' => env('TANISH_ADMIN_EMAIL_TO', 'solvegrades@gmail.com'),
+
+    'contact_phone' => env('TANISH_CONTACT_PHONE', '+51 999 999 999'),
+
+    'contact_hours' => env('TANISH_CONTACT_HOURS', 'Lun - Sáb: 9:00 AM - 6:00 PM'),
+
     'front' => [
-        'products_per_page' => (int) env('TANISH_PRODUCTS_PER_PAGE', 12),
+        'products_per_page' => (int) env('TANISH_PRODUCTS_PER_PAGE', 9),
     ],
 
     'admin' => [

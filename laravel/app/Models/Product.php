@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -79,5 +80,16 @@ class Product extends Model
         return $this->manage_stock
             && (float) $this->stock_quantity > 0
             && (float) $this->stock_quantity <= $threshold;
+    }
+
+    public function imageUrl(): ?string
+    {
+        if (blank($this->image_url)) {
+            return null;
+        }
+
+        return Str::startsWith($this->image_url, ['http://', 'https://'])
+            ? $this->image_url
+            : asset($this->image_url);
     }
 }

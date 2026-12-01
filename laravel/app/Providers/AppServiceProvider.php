@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Filament\Auth\LoginResponse;
+use App\Services\QuoteService;
 use App\Services\WooCommerce\WooCommerceClient;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -45,5 +47,16 @@ class AppServiceProvider extends ServiceProvider
                 URL::forceScheme($scheme);
             }
         }
+
+        View::composer(['layouts.storefront', 'layouts.storefront-auth'], function ($view): void {
+            $quote = app(QuoteService::class);
+            [$items, $total] = $quote->items();
+
+            $view->with([
+                'quoteItems' => $items,
+                'quoteTotal' => $total,
+                'quoteCount' => $quote->count(),
+            ]);
+        });
     }
 }

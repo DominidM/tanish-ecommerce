@@ -14,8 +14,7 @@ class StorefrontController extends Controller
     {
         $products = Product::query()
             ->active()
-            ->orderByDesc('is_featured')
-            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
             ->limit(8)
             ->get();
 
@@ -34,7 +33,8 @@ class StorefrontController extends Controller
         if ($search !== '') {
             $query->where(function ($builder) use ($search): void {
                 $builder->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
+                    ->orWhere('sku', 'like', "%{$search}%")
+                    ->orWhere('short_description', 'like', "%{$search}%");
             });
         }
 
@@ -46,7 +46,7 @@ class StorefrontController extends Controller
 
         $products = $query
             ->orderBy('name')
-            ->paginate((int) config('tanish.front.products_per_page', 12))
+            ->paginate((int) config('tanish.front.products_per_page', 9))
             ->withQueryString();
 
         return view('storefront.catalog', [
@@ -54,6 +54,25 @@ class StorefrontController extends Controller
             'categories' => $this->categories(),
             'search' => $search,
             'category' => $category,
+            'categoryModel' => null,
+        ]);
+    }
+
+    public function category(Category $category): View
+    {
+        $products = Product::query()
+            ->active()
+            ->where('category_id', $category->id)
+            ->orderBy('name')
+            ->paginate((int) config('tanish.front.products_per_page', 9))
+            ->withQueryString();
+
+        return view('storefront.catalog', [
+            'products' => $products,
+            'categories' => $this->categories(),
+            'search' => '',
+            'category' => $category->id,
+            'categoryModel' => $category,
         ]);
     }
 
@@ -61,6 +80,7 @@ class StorefrontController extends Controller
     {
         $product = Product::query()
             ->active()
+            ->with(['images', 'category'])
             ->where(function ($builder) use ($identifier): void {
                 $builder->where('slug', $identifier)
                     ->orWhere('id', $identifier);
@@ -69,6 +89,7 @@ class StorefrontController extends Controller
 
         $related = Product::query()
             ->active()
+            ->with('images')
             ->where('category_id', $product->category_id)
             ->whereKeyNot($product->getKey())
             ->inRandomOrder()

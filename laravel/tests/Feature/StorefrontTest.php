@@ -57,7 +57,7 @@ class StorefrontTest extends TestCase
 
         $this->post(route('quote.remove', $product))->assertRedirect(route('quote.show'));
 
-        $this->get('/cotizacion')->assertSee('Tu cotización está vacía');
+        $this->get('/cotizacion')->assertSee('Tu carrito está vacío');
     }
 
     public function test_the_quote_can_be_sent_to_whatsapp(): void

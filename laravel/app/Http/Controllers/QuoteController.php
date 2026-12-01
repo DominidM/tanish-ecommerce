@@ -3,46 +3,46 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\QuoteService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 class QuoteController extends Controller
 {
+    public function __construct(private readonly QuoteService $quote) {}
+
     public function add(Request $request, Product $product): RedirectResponse
     {
-        $quantity = max(1, (int) $request->input('quantity', 1));
-        $quote = $this->quote();
+        $this->quote->add($product, max(1, (int) $request->input('quantity', 1)));
 
-        $key = (string) $product->id;
-        $quote[$key] = ($quote[$key] ?? 0) + $quantity;
+        return back()->with('open_cart', true);
+    }
 
-        session(['quote' => $quote]);
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        $this->quote->update($product, (int) $request->input('quantity', 1));
 
-        return back()->with('status', 'Producto agregado a la cotización.');
+        return redirect()->route('quote.show');
     }
 
     public function remove(Product $product): RedirectResponse
     {
-        $quote = $this->quote();
-        unset($quote[(string) $product->id]);
-
-        session(['quote' => $quote]);
+        $this->quote->remove($product);
 
         return redirect()->route('quote.show');
     }
 
     public function clear(): RedirectResponse
     {
-        session()->forget('quote');
+        $this->quote->clear();
 
         return redirect()->route('quote.show');
     }
 
     public function show(): View
     {
-        [$items, $total] = $this->items();
+        [$items, $total] = $this->quote->items();
 
         return view('storefront.quote', [
             'items' => $items,
@@ -52,7 +52,9 @@ class QuoteController extends Controller
 
     public function whatsapp(): RedirectResponse
     {
-        [$items, $total] = $this->items();
+        [$items, $total] = $this->quote->items();
+
+        $symbol = (string) config('tanish.currency_symbol', 'S/');
 
         $lines = ['Hola TANISH, quiero cotizar:'];
 
@@ -61,7 +63,7 @@ class QuoteController extends Controller
                 '- %s x%d = %s %s',
                 $item['product']->name,
                 $item['quantity'],
-                config('tanish.currency', 'PEN'),
+                $symbol,
                 number_format($item['subtotal'], 2)
             );
         }
@@ -71,54 +73,11 @@ class QuoteController extends Controller
         }
 
         $lines[] = '';
-        $lines[] = 'Total: '.config('tanish.currency', 'PEN').' '.number_format($total, 2);
+        $lines[] = 'Total: '.$symbol.' '.number_format($total, 2);
 
         $url = 'https://wa.me/'.config('tanish.whatsapp_number')
             .'?text='.rawurlencode(implode("\n", $lines));
 
         return redirect()->away($url);
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    private function quote(): array
-    {
-        /** @var array<string, int> $quote */
-        $quote = session('quote', []);
-
-        return $quote;
-    }
-
-    /**
-     * @return array{0: Collection<int, array{product: Product, quantity: int, subtotal: float}>, 1: float}
-     */
-    private function items(): array
-    {
-        $quote = $this->quote();
-
-        $products = Product::query()
-            ->whereIn('id', array_keys($quote))
-            ->get()
-            ->keyBy('id');
-
-        $items = collect($quote)
-            ->map(function (int $quantity, int|string $productId) use ($products): ?array {
-                $product = $products->get((int) $productId);
-
-                if (! $product instanceof Product) {
-                    return null;
-                }
-
-                return [
-                    'product' => $product,
-                    'quantity' => $quantity,
-                    'subtotal' => (float) $product->price * $quantity,
-                ];
-            })
-            ->filter()
-            ->values();
-
-        return [$items, (float) $items->sum('subtotal')];
     }
 }

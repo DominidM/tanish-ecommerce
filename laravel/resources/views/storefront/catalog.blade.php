@@ -1,61 +1,70 @@
 @extends('layouts.storefront')
 
-@section('title', 'Tienda — TANISH')
-@section('meta_description', 'Catálogo completo de útiles escolares y de oficina TANISH.')
+@php
+    $pageTitle = $categoryModel?->name ?? 'Tienda';
+    $pageSubtitle = $categoryModel?->description
+        ?: 'Cuadernos, lápices, lapiceros, papel crepé y mucho más. Precios actualizados y stock disponible.';
+
+    if ($search !== '') {
+        $pageTitle = 'Tienda';
+        $pageSubtitle = 'Resultados para «'.$search.'»';
+    }
+@endphp
+
+@section('title', $pageTitle.' — TANISH')
+@section('meta_description', 'Catálogo TANISH de útiles escolares y de oficina. Consulta precios y disponibilidad.')
+@section('body_class', 'woocommerce woocommerce-page archive-product')
 
 @section('content')
-    <section class="page-head">
-        <div class="container">
-            <span class="eyebrow">Catálogo</span>
-            <h1>Tienda</h1>
+    <main id="main" class="site-main tanish-shop-main" role="main">
 
-            <form class="filters" method="GET" action="{{ route('storefront.catalog') }}">
-                <input type="search" name="q" value="{{ $search }}" placeholder="Buscar por nombre o SKU…">
-                <select name="categoria">
-                    <option value="0">Todas las categorías</option>
-                    @foreach ($categories as $item)
-                        <option value="{{ $item->id }}" @selected($category === $item->id)>{{ $item->name }}</option>
-                    @endforeach
-                </select>
-                <button class="btn" type="submit">Filtrar</button>
-                @if ($search !== '' || $category > 0)
-                    <a class="btn btn-ghost" href="{{ route('storefront.catalog') }}">Limpiar</a>
-                @endif
-            </form>
+        @include('storefront.partials.page-hero', [
+            'pageTitle' => $pageTitle,
+            'pageSubtitle' => $pageSubtitle,
+            'bannerUrl' => null,
+        ])
+
+        <div class="tanish-container">
+            <div class="tanish-shop-layout">
+
+                <aside class="shop-sidebar" aria-label="Filtros del catálogo">
+                    <div class="widget">
+                        <h2 class="widget-title">Categorías</h2>
+                        <ul class="shop-category-list">
+                            @foreach ($categories as $item)
+                                <li class="{{ $category === $item->id ? 'is-active' : '' }}">
+                                    <a href="{{ route('storefront.category', $item->slug) }}">{{ $item->name }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </aside>
+
+                <div class="shop-content">
+                    @if ($search !== '')
+                        <p class="shop-search-summary">
+                            {{ $products->total() }} {{ $products->total() === 1 ? 'resultado' : 'resultados' }} para «{{ $search }}»
+                        </p>
+                    @endif
+
+                    @if ($products->isEmpty())
+                        <p class="woocommerce-info">No se encontraron productos.</p>
+                        <p class="return-to-shop">
+                            <a class="button wc-backward" href="{{ route('storefront.catalog') }}">Volver a la tienda</a>
+                        </p>
+                    @else
+                        <ul class="products columns-4">
+                            @foreach ($products as $product)
+                                @include('storefront.partials.product-loop-item', ['product' => $product])
+                            @endforeach
+                        </ul>
+
+                        @include('storefront.partials.pagination', ['paginator' => $products])
+                    @endif
+                </div>
+
+            </div>
         </div>
-    </section>
 
-    <section class="container section">
-        @if ($products->isEmpty())
-            <div class="empty">
-                <h3>No encontramos productos</h3>
-                <p>Prueba con otra búsqueda o revisa el catálogo completo.</p>
-                <a class="btn" href="{{ route('storefront.catalog') }}">Ver todo</a>
-            </div>
-        @else
-            <div class="product-grid">
-                @foreach ($products as $product)
-                    @include('storefront.partials.product-card', ['product' => $product])
-                @endforeach
-            </div>
-
-            @if ($products->hasPages())
-                <nav class="pagination" aria-label="Paginación">
-                    @if ($products->onFirstPage())
-                        <span class="disabled">Anterior</span>
-                    @else
-                        <a href="{{ $products->previousPageUrl() }}">Anterior</a>
-                    @endif
-
-                    <span>Página {{ $products->currentPage() }} de {{ $products->lastPage() }}</span>
-
-                    @if ($products->hasMorePages())
-                        <a href="{{ $products->nextPageUrl() }}">Siguiente</a>
-                    @else
-                        <span class="disabled">Siguiente</span>
-                    @endif
-                </nav>
-            @endif
-        @endif
-    </section>
+    </main>
 @endsection
