@@ -20,13 +20,15 @@ class ProductSnapshotResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
 
-    protected static ?string $navigationLabel = 'Productos';
+    protected static ?string $navigationLabel = 'Productos WooCommerce';
 
-    protected static ?string $modelLabel = 'producto';
+    protected static ?string $modelLabel = 'producto WooCommerce';
 
-    protected static ?string $pluralModelLabel = 'productos';
+    protected static ?string $pluralModelLabel = 'productos WooCommerce';
 
-    protected static ?int $navigationSort = 10;
+    protected static string|\UnitEnum|null $navigationGroup = 'WooCommerce (legado)';
+
+    protected static ?int $navigationSort = 90;
 
     public static function infolist(Schema $schema): Schema
     {

@@ -77,6 +77,10 @@ class PanelAccessTest extends TestCase
             '/admin/webhook-events',
             '/admin/analytics-events',
             '/admin/notification-logs',
+            '/admin/categories',
+            '/admin/categories/create',
+            '/admin/products',
+            '/admin/products/create',
         ] as $url) {
             $this->actingAs($user)->get($url)->assertOk();
         }
