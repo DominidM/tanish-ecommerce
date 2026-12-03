@@ -1,50 +1,54 @@
 #!/usr/bin/env bash
 # Backup de producción para TANISH (VPS con Docker).
 # Correr en el VPS, desde la raíz del repo: ./scripts/backup-production.sh
-# Exporta: MySQL (desde el contenedor), wp-content/uploads (desde el volumen)
-# y el código/config custom. NO incluye .env.production (secretos -> gestor de contraseñas).
+# Exporta: base de datos Laravel, configuración de despliegue y assets locales.
+# NO incluye .env.production / .env.soa (secretos -> gestor de contraseñas).
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ENV_FILE="${ENV_FILE:-${REPO_ROOT}/.env.production}"
+SOA_ENV_FILE="${SOA_ENV_FILE:-${REPO_ROOT}/.env.soa}"
 BACKUP_DIR="${BACKUP_DIR:-${REPO_ROOT}/backups}"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 
-# Nombres de contenedor/volumen del stack de producción (docker-compose.prod.yml).
 MYSQL_CONTAINER="${MYSQL_CONTAINER:-tanish-prod-mysql}"
-WORDPRESS_CONTAINER="${WORDPRESS_CONTAINER:-tanish-prod-wordpress}"
-WORDPRESS_VOLUME="${WORDPRESS_VOLUME:-tanish_wordpress_data_prod}"
 
 if [[ ! -f "${ENV_FILE}" ]]; then
   echo "Falta ${ENV_FILE}. Copia .env.production.example a .env.production antes de ejecutar backups." >&2
   exit 1
 fi
 
+if [[ ! -f "${SOA_ENV_FILE}" ]]; then
+  echo "Falta ${SOA_ENV_FILE}. Copia .env.soa.example a .env.soa antes de ejecutar backups." >&2
+  exit 1
+fi
+
 # shellcheck disable=SC1090
+set -a
 source "${ENV_FILE}"
+source "${SOA_ENV_FILE}"
+set +a
 
 mkdir -p "${BACKUP_DIR}"
 
-echo "[1/3] Exportando base de datos MySQL (contenedor ${MYSQL_CONTAINER})..."
+echo "[1/2] Exportando base de datos Laravel (${LARAVEL_DB_DATABASE})..."
 docker exec "${MYSQL_CONTAINER}" mysqldump \
-  -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" \
-  --single-transaction --routines --events --skip-comments \
-  "${MYSQL_DATABASE}" | gzip > "${BACKUP_DIR}/mysql-${MYSQL_DATABASE}-${TIMESTAMP}.sql.gz"
+  -u"${LARAVEL_DB_USERNAME}" -p"${LARAVEL_DB_PASSWORD}" \
+  --no-tablespaces --single-transaction --routines --events --skip-comments \
+  "${LARAVEL_DB_DATABASE}" | gzip > "${BACKUP_DIR}/mysql-${LARAVEL_DB_DATABASE}-${TIMESTAMP}.sql.gz"
 
-echo "[2/3] Generando backup de uploads (volumen ${WORDPRESS_VOLUME})..."
-docker run --rm \
-  -v "${WORDPRESS_VOLUME}:/src:ro" \
-  -v "${BACKUP_DIR}:/backup" \
-  alpine:3 tar -czf "/backup/wp-content-uploads-${TIMESTAMP}.tar.gz" -C /src wp-content/uploads
-
-echo "[3/3] Guardando configuración y código custom..."
-tar -czf "${BACKUP_DIR}/config-and-customizations-${TIMESTAMP}.tar.gz" -C "${REPO_ROOT}" \
+echo "[2/2] Guardando configuración y assets locales..."
+tar -czf "${BACKUP_DIR}/config-and-assets-${TIMESTAMP}.tar.gz" -C "${REPO_ROOT}" \
   docker-compose.prod.yml \
+  docker-compose.soa.yml \
   .env.production.example \
-  plugins/tanish-inventory \
-  themes/tanish-storefront \
-  caddy/Caddyfile
+  .env.soa.example \
+  caddy \
+  workers/tanish-proxy \
+  laravel/public/images \
+  laravel/public/css \
+  laravel/public/js
 
 echo "Backups creados en ${BACKUP_DIR}:"
 ls -lh "${BACKUP_DIR}" | tail -n +2

@@ -4,7 +4,7 @@
 //   https://tanish-proxy.solvegrades.workers.dev
 //
 // Todo el tráfico público (tienda, panel, API y assets) se sirve desde
-// Laravel. WordPress quedó retirado y solo se conserva como respaldo.
+// Laravel. WordPress fue eliminado; solo queda un respaldo fuera del VPS.
 
 function parseOrigin(raw) {
   if (!raw) {
