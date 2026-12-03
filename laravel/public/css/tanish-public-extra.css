@@ -57,6 +57,17 @@
     object-fit: cover;
 }
 
+/* WooCommerce usa ::before/::after como clearfix. Al convertir la lista
+   en CSS grid, esos pseudo-elementos se vuelven celdas y desplazan la
+   primera fila. Se neutralizan para conservar la rejilla del tema. */
+.woocommerce ul.products::before,
+.woocommerce ul.products::after,
+.woocommerce-page ul.products::before,
+.woocommerce-page ul.products::after {
+    content: none !important;
+    display: none !important;
+}
+
 /* Carrito */
 .woocommerce-cart .tanish-cart-remove-form {
     margin: 0;
