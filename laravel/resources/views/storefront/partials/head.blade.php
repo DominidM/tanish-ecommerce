@@ -15,11 +15,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="{{ asset('css/woocommerce/woocommerce-layout.css') }}">
-<link rel="stylesheet" href="{{ asset('css/woocommerce/woocommerce.css') }}">
-<link rel="stylesheet" href="{{ asset('css/woocommerce/woocommerce-smallscreen.css') }}">
-<link rel="stylesheet" href="{{ asset('css/tanish-storefront.css') }}">
-<link rel="stylesheet" href="{{ asset('css/tanish-public-extra.css') }}">
+@php
+    $versionedAsset = static function (string $path): string {
+        $fullPath = public_path($path);
+        $version = is_file($fullPath) ? filemtime($fullPath) : '1';
+
+        return asset($path).'?v='.$version;
+    };
+@endphp
+
+<link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce-layout.css') }}">
+<link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce.css') }}">
+<link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce-smallscreen.css') }}">
+<link rel="stylesheet" href="{{ $versionedAsset('css/tanish-storefront.css') }}">
+<link rel="stylesheet" href="{{ $versionedAsset('css/tanish-public-extra.css') }}">
 
 @stack('head')
 @stack('styles')
