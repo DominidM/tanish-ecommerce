@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Auth\LoginResponse;
 use App\Filament\Resources\InventoryMovements\InventoryMovementResource;
+use App\Models\FormSubmission;
 use App\Models\OrderSnapshot;
 use App\Models\ProductSnapshot;
 use App\Models\User;
@@ -77,6 +78,7 @@ class PanelAccessTest extends TestCase
             '/admin/webhook-events',
             '/admin/analytics-events',
             '/admin/notification-logs',
+            '/admin/form-submissions',
             '/admin/categories',
             '/admin/categories/create',
             '/admin/products',
@@ -127,6 +129,23 @@ class PanelAccessTest extends TestCase
             ->get("/admin/order-snapshots/{$order->id}")
             ->assertOk()
             ->assertSee('Payload');
+
+        $submission = FormSubmission::create([
+            'type' => 'contacto',
+            'name' => 'Cliente Prueba',
+            'email' => 'cliente@example.com',
+            'phone' => '+51 999 999 999',
+            'payload' => [
+                'nombres' => 'Cliente',
+                'apellidos' => 'Prueba',
+                'descripcion' => 'Consulta de prueba',
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->get("/admin/form-submissions/{$submission->id}")
+            ->assertOk()
+            ->assertSee('Detalle');
     }
 
     public function test_a_sales_user_cannot_open_the_inventory_create_page(): void
