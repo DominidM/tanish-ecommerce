@@ -26,7 +26,7 @@
 
 <link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce-layout.css') }}">
 <link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce.css') }}">
-<link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce-smallscreen.css') }}">
+<link rel="stylesheet" href="{{ $versionedAsset('css/woocommerce/woocommerce-smallscreen.css') }}" media="only screen and (max-width: 768px)">
 <link rel="stylesheet" href="{{ $versionedAsset('css/tanish-storefront.css') }}">
 <link rel="stylesheet" href="{{ $versionedAsset('css/tanish-public-extra.css') }}">
 
