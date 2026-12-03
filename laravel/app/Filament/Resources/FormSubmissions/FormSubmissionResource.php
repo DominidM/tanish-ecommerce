@@ -54,6 +54,11 @@ class FormSubmissionResource extends Resource
         return auth()->user()?->hasRole(User::ROLE_ADMIN, User::ROLE_VENTAS) ?? false;
     }
 
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
     public static function canCreate(): bool
     {
         return false;
