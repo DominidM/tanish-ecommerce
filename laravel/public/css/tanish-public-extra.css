@@ -47,6 +47,16 @@
     width: 100%;
 }
 
+/* WooCommerce usa miniaturas 300x300; replicamos ese encuadre para que
+   las tarjetas del catálogo queden alineadas aunque el original tenga
+   otra proporción. */
+.woocommerce ul.products li.product a img.attachment-woocommerce_thumbnail {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
 /* Carrito */
 .woocommerce-cart .tanish-cart-remove-form {
     margin: 0;
