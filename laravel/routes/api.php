@@ -1,17 +1,11 @@
 <?php
 
-use App\Http\Controllers\Api\WooCommerceWebhookController;
-use Illuminate\Support\Facades\Route;
-
 /*
 |--------------------------------------------------------------------------
-| API del servicio Laravel
+| API Laravel
 |--------------------------------------------------------------------------
 |
-| El endpoint de webhooks no usa autenticación de sesión: la autenticidad
-| se comprueba con la firma HMAC SHA256 de WooCommerce.
+| Reservada para futuras integraciones (app móvil, pasarelas de pago,
+| webhooks y SUNAT). La tienda pública usa las rutas web.
 |
 */
-
-Route::post('/webhooks/woocommerce', WooCommerceWebhookController::class)
-    ->name('webhooks.woocommerce');

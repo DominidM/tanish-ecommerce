@@ -56,9 +56,6 @@ class ProductsTable
                     ->label('Destacado')
                     ->boolean()
                     ->toggleable(),
-                TextColumn::make('woo_id')
-                    ->label('Woo ID')
-                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Actualizado')
                     ->dateTime('d/m/Y H:i')

@@ -14,25 +14,28 @@ class InventoryMovementInfolist
             ->components([
                 TextEntry::make('product.name')
                     ->label('Producto')
-                    ->placeholder('Producto no sincronizado'),
-                TextEntry::make('woo_product_id')
-                    ->label('Woo ID (histórico)')
-                    ->numeric()
-                    ->placeholder('-'),
-                TextEntry::make('movement_type'),
+                    ->placeholder('Producto eliminado'),
+                TextEntry::make('movement_type')
+                    ->label('Tipo'),
                 TextEntry::make('quantity_change')
+                    ->label('Cambio')
                     ->numeric(),
                 TextEntry::make('stock_before')
+                    ->label('Stock antes')
                     ->numeric(),
                 TextEntry::make('stock_after')
+                    ->label('Stock después')
                     ->numeric(),
                 TextEntry::make('reason')
+                    ->label('Motivo')
                     ->columnSpanFull(),
                 TextEntry::make('user.name')
                     ->label('Usuario')
                     ->placeholder('-'),
-                TextEntry::make('source'),
+                TextEntry::make('source')
+                    ->label('Origen'),
                 TextEntry::make('reference')
+                    ->label('Referencia')
                     ->placeholder('-'),
                 JsonEntry::make('metadata', 'Metadata'),
                 TextEntry::make('created_at')

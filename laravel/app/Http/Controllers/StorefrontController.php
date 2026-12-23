@@ -5,15 +5,32 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class StorefrontController extends Controller
 {
+    /**
+     * Columnas mínimas para tarjetas de producto (portada, catálogo y relacionados).
+     */
+    private const CARD_COLUMNS = [
+        'id',
+        'name',
+        'slug',
+        'price',
+        'compare_at_price',
+        'manage_stock',
+        'stock_quantity',
+        'stock_status',
+        'image_url',
+    ];
+
     public function home(): View
     {
         $products = Product::query()
             ->active()
+            ->select(self::CARD_COLUMNS)
             ->orderByDesc('id')
             ->limit(8)
             ->get();
@@ -26,12 +43,14 @@ class StorefrontController extends Controller
 
     public function catalog(Request $request): View
     {
-        $query = Product::query()->active();
+        $query = Product::query()
+            ->active()
+            ->select(self::CARD_COLUMNS);
 
         $search = trim((string) $request->query('q', ''));
 
         if ($search !== '') {
-            $query->where(function ($builder) use ($search): void {
+            $query->where(function (Builder $builder) use ($search): void {
                 $builder->where('name', 'like', "%{$search}%")
                     ->orWhere('sku', 'like', "%{$search}%")
                     ->orWhere('short_description', 'like', "%{$search}%");
@@ -62,6 +81,7 @@ class StorefrontController extends Controller
     {
         $products = Product::query()
             ->active()
+            ->select(self::CARD_COLUMNS)
             ->where('category_id', $category->id)
             ->orderBy('name')
             ->paginate((int) config('tanish.front.products_per_page', 9))
@@ -80,8 +100,11 @@ class StorefrontController extends Controller
     {
         $product = Product::query()
             ->active()
-            ->with(['images', 'category'])
-            ->where(function ($builder) use ($identifier): void {
+            ->with([
+                'images:id,product_id,url,alt,sort_order',
+                'category:id,name,slug',
+            ])
+            ->where(function (Builder $builder) use ($identifier): void {
                 $builder->where('slug', $identifier)
                     ->orWhere('id', $identifier);
             })
@@ -89,10 +112,13 @@ class StorefrontController extends Controller
 
         $related = Product::query()
             ->active()
-            ->with('images')
-            ->where('category_id', $product->category_id)
+            ->select(self::CARD_COLUMNS)
             ->whereKeyNot($product->getKey())
-            ->inRandomOrder()
+            ->when(
+                $product->category_id,
+                fn (Builder $query) => $query->where('category_id', $product->category_id)
+            )
+            ->orderBy('name')
             ->limit(4)
             ->get();
 
@@ -109,7 +135,8 @@ class StorefrontController extends Controller
     {
         return Category::query()
             ->active()
-            ->withCount('products')
+            ->select(['id', 'name', 'slug', 'image_url', 'sort_order'])
+            ->withCount(['products' => fn (Builder $query) => $query->where('is_active', true)])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->limit(12)

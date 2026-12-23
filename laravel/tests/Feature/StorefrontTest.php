@@ -48,7 +48,20 @@ class StorefrontTest extends TestCase
 
         $this->post(route('quote.add', $product), ['quantity' => 2])
             ->assertRedirect()
-            ->assertSessionHas('quote');
+            ->assertSessionHas('quote_id');
+
+        $this->assertDatabaseHas('quotes', [
+            'status' => 'open',
+            'items_count' => 2,
+            'total' => 20,
+        ]);
+
+        $this->assertDatabaseHas('quote_items', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'unit_price' => 10,
+            'subtotal' => 20,
+        ]);
 
         $this->get('/cotizacion')
             ->assertOk()
@@ -56,6 +69,9 @@ class StorefrontTest extends TestCase
             ->assertSee('20.00');
 
         $this->post(route('quote.remove', $product))->assertRedirect(route('quote.show'));
+
+        $this->assertDatabaseCount('quotes', 0);
+        $this->assertDatabaseCount('quote_items', 0);
 
         $this->get('/cotizacion')->assertSee('Tu carrito está vacío');
     }
@@ -65,6 +81,8 @@ class StorefrontTest extends TestCase
         $product = $this->product(['slug' => 'cuaderno', 'price' => 10]);
 
         $this->post(route('quote.add', $product), ['quantity' => 1]);
+
+        $this->assertDatabaseHas('quotes', ['status' => 'open', 'items_count' => 1]);
 
         $response = $this->get(route('quote.whatsapp'));
 

@@ -16,9 +16,6 @@ class ProductInfolist
                 TextEntry::make('category.name')
                     ->label('Category')
                     ->placeholder('-'),
-                TextEntry::make('woo_id')
-                    ->numeric()
-                    ->placeholder('-'),
                 TextEntry::make('sku')
                     ->label('SKU')
                     ->placeholder('-'),

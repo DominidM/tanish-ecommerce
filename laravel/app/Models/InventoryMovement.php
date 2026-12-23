@@ -26,8 +26,6 @@ class InventoryMovement extends Model
 
     protected $fillable = [
         'product_id',
-        'product_snapshot_id',
-        'woo_product_id',
         'movement_type',
         'quantity_change',
         'stock_before',
@@ -52,11 +50,6 @@ class InventoryMovement extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
-    }
-
-    public function productSnapshot(): BelongsTo
-    {
-        return $this->belongsTo(ProductSnapshot::class);
     }
 
     public function user(): BelongsTo

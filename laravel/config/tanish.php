@@ -9,8 +9,6 @@ return [
 
     'whatsapp_number' => env('TANISH_WHATSAPP_NUMBER', '51975852932'),
 
-    'store_url' => rtrim((string) env('TANISH_STORE_URL', env('WOOCOMMERCE_URL', 'http://localhost:8080')), '/'),
-
     'currency' => env('TANISH_CURRENCY', 'PEN'),
 
     'currency_symbol' => env('TANISH_CURRENCY_SYMBOL', 'S/'),
@@ -25,6 +23,14 @@ return [
 
     'front' => [
         'products_per_page' => (int) env('TANISH_PRODUCTS_PER_PAGE', 9),
+    ],
+
+    'quotes' => [
+        'abandon_after_hours' => (int) env('TANISH_QUOTE_ABANDON_HOURS', 24),
+    ],
+
+    'tax' => [
+        'igv_rate' => (float) env('TANISH_IGV_RATE', 0.18),
     ],
 
     'admin' => [

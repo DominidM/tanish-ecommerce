@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Filament\Auth\LoginResponse;
 use App\Services\QuoteService;
-use App\Services\WooCommerce\WooCommerceClient;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse as LoginResponseContract;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -17,11 +16,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(
-            WooCommerceClient::class,
-            static fn (): WooCommerceClient => WooCommerceClient::fromConfig()
-        );
-
         $this->app->bind(
             LoginResponseContract::class,
             LoginResponse::class
@@ -49,13 +43,12 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer(['layouts.storefront', 'layouts.storefront-auth'], function ($view): void {
-            $quote = app(QuoteService::class);
-            [$items, $total] = $quote->items();
+            [$items, $total, $count] = app(QuoteService::class)->summary();
 
             $view->with([
                 'quoteItems' => $items,
                 'quoteTotal' => $total,
-                'quoteCount' => $quote->count(),
+                'quoteCount' => $count,
             ]);
         });
     }

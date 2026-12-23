@@ -23,7 +23,7 @@ class InventoryMovementsTable
                 TextColumn::make('product.name')
                     ->label('Producto')
                     ->searchable()
-                    ->placeholder('Producto no sincronizado'),
+                    ->placeholder('Producto eliminado'),
                 TextColumn::make('movement_type')
                     ->label('Tipo')
                     ->badge()
@@ -69,9 +69,6 @@ class InventoryMovementsTable
                     ->toggleable(),
                 TextColumn::make('reference')
                     ->label('Referencia')
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('woo_product_id')
-                    ->label('Woo ID (histórico)')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
