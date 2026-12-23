@@ -15,7 +15,7 @@
         <div class="tanish-container">
             <div class="woocommerce">
 
-                @if ($items->isEmpty())
+                @if (($quoteItems ?? collect())->isEmpty())
                     <p class="cart-empty woocommerce-info">Tu carrito está vacío.</p>
                     <p class="return-to-shop">
                         <a class="button wc-backward" href="{{ route('storefront.catalog') }}">Volver a la tienda</a>
@@ -35,7 +35,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($items as $item)
+                                    @foreach ($quoteItems as $item)
                                         @php($product = $item['product'])
                                         <tr class="woocommerce-cart-form__cart-item cart_item">
                                             <td class="product-remove">
@@ -84,11 +84,11 @@
                                     <tbody>
                                         <tr class="cart-subtotal">
                                             <th>Subtotal</th>
-                                            <td>{{ config('tanish.currency_symbol', 'S/') }} {{ number_format((float) $total, 2) }}</td>
+                                            <td>{{ config('tanish.currency_symbol', 'S/') }} {{ number_format((float) ($quoteTotal ?? 0), 2) }}</td>
                                         </tr>
                                         <tr class="order-total">
                                             <th>Total</th>
-                                            <td><strong>{{ config('tanish.currency_symbol', 'S/') }} {{ number_format((float) $total, 2) }}</strong></td>
+                                            <td><strong>{{ config('tanish.currency_symbol', 'S/') }} {{ number_format((float) ($quoteTotal ?? 0), 2) }}</strong></td>
                                         </tr>
                                     </tbody>
                                 </table>

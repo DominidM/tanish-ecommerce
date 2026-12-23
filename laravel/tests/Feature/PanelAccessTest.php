@@ -5,7 +5,11 @@ namespace Tests\Feature;
 use App\Filament\Auth\LoginResponse;
 use App\Filament\Resources\InventoryMovements\InventoryMovementResource;
 use App\Models\FormSubmission;
+use App\Models\Product;
+use App\Models\Quote;
 use App\Models\User;
+use App\Services\OrderService;
+use App\Services\QuoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -71,6 +75,8 @@ class PanelAccessTest extends TestCase
             '/admin/inventory-movements',
             '/admin/inventory-movements/create',
             '/admin/form-submissions',
+            '/admin/quotes',
+            '/admin/orders',
             '/admin/categories',
             '/admin/categories/create',
             '/admin/products',
@@ -100,6 +106,39 @@ class PanelAccessTest extends TestCase
             ->get("/admin/form-submissions/{$submission->id}")
             ->assertOk()
             ->assertSee('Detalle');
+    }
+
+    public function test_quote_and_order_detail_pages_render_for_an_administrator(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $product = Product::create([
+            'sku' => 'SKU-ADMIN',
+            'name' => 'Cuaderno de prueba',
+            'slug' => 'cuaderno-de-prueba',
+            'price' => 10,
+            'manage_stock' => true,
+            'stock_quantity' => 10,
+            'stock_status' => 'instock',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user);
+
+        app(QuoteService::class)->add($product, 2);
+        $quote = Quote::query()->firstOrFail();
+        $order = app(OrderService::class)->createFromQuote($quote, [
+            'name' => 'Cliente Prueba',
+            'email' => 'cliente@example.com',
+        ]);
+
+        $this->get("/admin/quotes/{$quote->id}")
+            ->assertOk()
+            ->assertSee('Productos');
+
+        $this->get("/admin/orders/{$order->id}")
+            ->assertOk()
+            ->assertSee('Pagos')
+            ->assertSee('Comprobantes');
     }
 
     public function test_a_sales_user_cannot_open_the_inventory_create_page(): void

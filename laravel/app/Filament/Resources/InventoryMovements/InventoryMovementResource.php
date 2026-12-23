@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class InventoryMovementResource extends Resource
@@ -29,6 +30,11 @@ class InventoryMovementResource extends Resource
     protected static ?string $pluralModelLabel = 'movimientos';
 
     protected static ?int $navigationSort = 40;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with(['product', 'user']);
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -9,15 +9,29 @@ use Illuminate\Support\Collection;
 
 class QuoteService
 {
+    private const SUMMARY_ATTRIBUTE = 'tanish_quote_summary';
+
     /**
      * @return array{0: Collection<int, array{product: Product, quantity: int, subtotal: float}>, 1: float, 2: int}
      */
     public function summary(): array
     {
+        $request = request();
+
+        if ($request->attributes->has(self::SUMMARY_ATTRIBUTE)) {
+            /** @var array{0: Collection<int, array{product: Product, quantity: int, subtotal: float}>, 1: float, 2: int} $cached */
+            $cached = $request->attributes->get(self::SUMMARY_ATTRIBUTE);
+
+            return $cached;
+        }
+
         $quote = $this->current();
 
         if (! $quote instanceof Quote) {
-            return [collect(), 0.0, 0];
+            $result = [collect(), 0.0, 0];
+            $request->attributes->set(self::SUMMARY_ATTRIBUTE, $result);
+
+            return $result;
         }
 
         $quote->loadMissing('items.product');
@@ -38,7 +52,10 @@ class QuoteService
         $total = round((float) $items->sum('subtotal'), 2);
         $count = (int) $items->sum('quantity');
 
-        return [$items, $total, $count];
+        $result = [$items, $total, $count];
+        $request->attributes->set(self::SUMMARY_ATTRIBUTE, $result);
+
+        return $result;
     }
 
     /**
@@ -126,6 +143,7 @@ class QuoteService
         }
 
         session()->forget('quote_id');
+        $this->forgetCachedSummary();
     }
 
     /**
@@ -135,7 +153,7 @@ class QuoteService
     {
         $cutoff = now()->subHours((int) config('tanish.quotes.abandon_after_hours', 24));
 
-        return Quote::query()
+        $count = Quote::query()
             ->where('status', Quote::STATUS_OPEN)
             ->where('items_count', '>', 0)
             ->where(function ($query) use ($cutoff): void {
@@ -149,6 +167,10 @@ class QuoteService
                 'status' => Quote::STATUS_ABANDONED,
                 'updated_at' => now(),
             ]);
+
+        $this->forgetCachedSummary();
+
+        return $count;
     }
 
     private function current(): ?Quote
@@ -280,6 +302,7 @@ class QuoteService
             }
 
             session()->forget('quote_id');
+            $this->forgetCachedSummary();
 
             return;
         }
@@ -319,5 +342,12 @@ class QuoteService
             'total' => round($total, 2),
             'last_activity_at' => now(),
         ])->save();
+
+        $this->forgetCachedSummary();
+    }
+
+    private function forgetCachedSummary(): void
+    {
+        request()->attributes->remove(self::SUMMARY_ATTRIBUTE);
     }
 }

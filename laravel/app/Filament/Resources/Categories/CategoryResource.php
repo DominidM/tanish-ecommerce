@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CategoryResource extends Resource
 {
@@ -31,6 +32,11 @@ class CategoryResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'CatÃ¡logo';
 
     protected static ?int $navigationSort = 5;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with('parent');
+    }
 
     public static function form(Schema $schema): Schema
     {

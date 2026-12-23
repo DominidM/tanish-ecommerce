@@ -45,8 +45,8 @@ class QuoteController extends Controller
         [$items, $total] = $this->quote->items();
 
         return view('storefront.quote', [
-            'items' => $items,
-            'total' => $total,
+            'quoteItems' => $items,
+            'quoteTotal' => $total,
         ]);
     }
 
