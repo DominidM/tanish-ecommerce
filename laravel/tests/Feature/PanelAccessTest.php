@@ -166,4 +166,21 @@ class PanelAccessTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
         $this->assertTrue(InventoryMovementResource::canCreate());
     }
+
+    public function test_sales_user_can_view_quotes_and_orders(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_VENTAS]);
+
+        $this->actingAs($user)->get('/admin/quotes')->assertOk();
+        $this->actingAs($user)->get('/admin/orders')->assertOk();
+    }
+
+    public function test_warehouse_user_cannot_view_commercial_resources(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_ALMACEN]);
+
+        $this->actingAs($user)->get('/admin/quotes')->assertForbidden();
+        $this->actingAs($user)->get('/admin/orders')->assertForbidden();
+        $this->actingAs($user)->get('/admin/form-submissions')->assertForbidden();
+    }
 }

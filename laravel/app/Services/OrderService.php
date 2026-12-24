@@ -171,12 +171,21 @@ class OrderService
                     $order->status = Order::STATUS_CONFIRMED;
                     $order->confirmed_at = $order->confirmed_at ?? now();
                 }
+            } elseif ($approved > 0) {
+                $order->payment_status = Order::PAYMENT_PENDING;
+                $order->paid_at = null;
             } elseif ($order->payments()->where('status', Payment::STATUS_PENDING)->exists()) {
                 $order->payment_status = Order::PAYMENT_PENDING;
+                $order->paid_at = null;
             } elseif ($order->payments()->where('status', Payment::STATUS_REFUNDED)->exists()) {
                 $order->payment_status = Order::PAYMENT_REFUNDED;
+                $order->paid_at = null;
             } elseif ($order->payments()->where('status', Payment::STATUS_REJECTED)->exists()) {
                 $order->payment_status = Order::PAYMENT_FAILED;
+                $order->paid_at = null;
+            } else {
+                $order->payment_status = Order::PAYMENT_UNPAID;
+                $order->paid_at = null;
             }
 
             $order->save();
