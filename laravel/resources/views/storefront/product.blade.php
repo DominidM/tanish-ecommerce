@@ -156,11 +156,11 @@
 
         @if ($description)
             <div class="woocommerce-tabs wc-tabs-wrapper">
-                <ul class="tabs wc-tabs" role="tablist">
-                    <li class="description_tab active" role="tab">
+                <ul class="tabs wc-tabs">
+                    <li class="description_tab active">
                         <a href="#tab-description">Descripción</a>
                     </li>
-                    <li class="additional_information_tab" role="tab">
+                    <li class="additional_information_tab">
                         <a href="#tab-additional_information">Información adicional</a>
                     </li>
                 </ul>

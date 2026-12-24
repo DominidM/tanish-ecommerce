@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\RedirectAdminOrigin;
 use App\Http\Middleware\RedirectTrailingSlashes;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // aplica a nivel global y no solo al grupo "web".
         $middleware->append(RedirectAdminOrigin::class);
         $middleware->append(RedirectTrailingSlashes::class);
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

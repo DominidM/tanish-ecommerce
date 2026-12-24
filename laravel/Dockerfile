@@ -28,6 +28,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev libzip-dev unzip curl \
     && docker-php-ext-install intl pdo_mysql zip \
     && a2enmod rewrite \
+    && echo 'expose_php = Off' > /usr/local/etc/php/conf.d/zz-tanish.ini \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
